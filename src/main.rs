@@ -19,7 +19,7 @@ use enigo::{
 };
 use rosc::{OscMessage, OscPacket, OscType};
 use serde::Deserialize;
-use std::{collections::HashMap, fs, net::UdpSocket};
+use std::{collections::HashMap, fs, net::UdpSocket, path::Path};
 use tracing::{debug, info, warn};
 
 // ---------------------------------------------------------------------------
@@ -137,7 +137,7 @@ fn parse_key(name: &str) -> Option<Key> {
         let c = name.chars().next().unwrap();
         return Some(Key::Unicode(c));
     }
-    match name.to_lowercase().as_str() {
+    match name.to_ascii_lowercase().as_str() {
         "escape" | "esc" => Some(Key::Escape),
         "space" => Some(Key::Space),
         "return" | "enter" => Some(Key::Return),
@@ -170,7 +170,7 @@ fn parse_key(name: &str) -> Option<Key> {
 }
 
 fn parse_modifier(name: &str) -> Option<Key> {
-    match name.to_lowercase().as_str() {
+    match name.to_ascii_lowercase().as_str() {
         "ctrl" | "control" => Some(Key::Control),
         "alt" => Some(Key::Alt),
         "shift" => Some(Key::Shift),
@@ -287,7 +287,7 @@ fn execute_action(action: &Action, args: &[OscType], enigo: &mut Enigo) -> Resul
             match mode {
                 MouseMoveMode::Relative => {
                     let s = scale.unwrap_or(500.0);
-                    let dx = ((x_raw) * s) as i32;
+                    let dx = (x_raw * s) as i32;
                     let dy = ((y_raw) * s) as i32;
                     enigo.move_mouse(dx, dy, Coordinate::Rel)?;
                 }
@@ -323,11 +323,34 @@ fn execute_action(action: &Action, args: &[OscType], enigo: &mut Enigo) -> Resul
 // Main
 // ---------------------------------------------------------------------------
 
+fn find_config_path() -> Result<String> {
+    // 1. Explicit CLI argument — use as-is, let the read fail with a clear error
+    if let Some(path) = std::env::args().nth(1) {
+        return Ok(path);
+    }
+
+    // 2. Current working directory
+    if Path::new("osc_map.yaml").exists() {
+        return Ok("osc_map.yaml".to_string());
+    }
+
+    // 3. ~/.config/osc_map.yaml
+    if let Ok(home) = std::env::var("HOME") {
+        let home_cfg = format!("{}/.config/osc-to-keyboard-mouse/osc_map.yaml", home);
+        if Path::new(&home_cfg).exists() {
+            return Ok(home_cfg);
+        }
+    }
+
+    anyhow::bail!(
+        "Config file not found. Searched: osc_map.yaml, ~/.config/osc-to-keyboard-mouse/osc_map.yaml. \
+         Pass a path explicitly as the first argument."
+    )
+}
+
 fn main() -> Result<()> {
     // Load config
-    let config_path = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "osc_map.yaml".to_string());
+    let config_path = find_config_path()?;
     let config_str = fs::read_to_string(&config_path)
         .with_context(|| format!("Failed to read config: {}", config_path))?;
     let config: Config = serde_yaml::from_str(&config_str)
@@ -344,7 +367,7 @@ fn main() -> Result<()> {
     tracing_subscriber::fmt().with_max_level(level).init();
 
     // Build address → mapping index for O(1) lookup
-    let mut lookup: HashMap<String, usize> = HashMap::new();
+    let mut lookup: HashMap<String, usize> = HashMap::with_capacity(config.mappings.len());
     for (i, m) in config.mappings.iter().enumerate() {
         lookup.insert(m.address.clone(), i);
     }
@@ -400,10 +423,10 @@ fn handle_message(
 
     let mapping = &config.mappings[idx];
 
-    if let Some(cond) = &mapping.on_value {
-        if !condition_met(cond, &msg.args) {
-            return;
-        }
+    if let Some(cond) = &mapping.on_value
+        && !condition_met(cond, &msg.args)
+    {
+        return;
     }
 
     if let Err(e) = execute_action(&mapping.action, &msg.args, enigo) {

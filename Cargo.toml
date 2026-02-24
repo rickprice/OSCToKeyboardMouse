@@ -8,7 +8,6 @@ rosc             = "0.10"
 enigo            = "0.2"
 serde            = { version = "1", features = ["derive"] }
 serde_yaml       = "0.9"
-tokio            = { version = "1", features = ["full"] }
 anyhow           = "1"
 tracing          = "0.1"
 tracing-subscriber = "0.3"
