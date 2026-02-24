@@ -1,0 +1,514 @@
+# osc_map.yaml
+# OSC → Keyboard/Mouse mapping configuration
+# Used by osc-keystroke-daemon (Rust)
+#
+# Supported action types:
+#   key          - single key press/release
+#   key_combo    - simultaneous modifier + key
+#   key_sequence - sequential key presses
+#   text         - type a literal string
+#   mouse_move   - move mouse by delta or to absolute position
+#   mouse_button - click a mouse button
+#   mouse_scroll - scroll wheel
+#   multi        - execute multiple actions in order
+#
+# Supported modifiers: ctrl, alt, shift, super, meta
+# Key names follow enigo conventions (see: https://docs.rs/enigo)
+#
+# OSC argument matching:
+#   When an OSC message carries a float argument (e.g. from a fader or button),
+#   you can use `on_value` to trigger only when the value meets a condition.
+#   Conditions: eq, gt, lt, gte, lte  (applied to the first float argument)
+#   Omit `on_value` to trigger on any message to that address.
+
+daemon:
+  listen_address: "0.0.0.0"
+  listen_port: 9000
+  log_level: info          # trace | debug | info | warn | error
+
+# ---------------------------------------------------------------------------
+# TRANSPORT / MEDIA CONTROLS
+# Typical TouchOSC or DAW control surface layout
+# ---------------------------------------------------------------------------
+mappings:
+
+  # --- Playback ---
+  - address: /transport/play
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: space
+
+  - address: /transport/stop
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: space
+
+  - address: /transport/record
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: r
+
+  - address: /transport/rewind
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: Left
+
+  - address: /transport/forward
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: Right
+
+  - address: /transport/loop
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: l
+
+  # --- Volume / scrub fader ---
+  # Value 0.0–1.0 mapped to scroll wheel: upper half scrolls up, lower scrolls down
+  - address: /transport/scrub
+    action:
+      type: mouse_scroll
+      axis: horizontal         # horizontal | vertical
+      # The daemon will scale the OSC float value to scroll ticks
+      scale: 10                # multiplier applied to (value - 0.5)
+
+  # ---------------------------------------------------------------------------
+  # XMONAD WORKSPACE SWITCHING (displays 1–4)
+  # ---------------------------------------------------------------------------
+
+  - address: /xmonad/workspace/1
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super]
+      key: "1"
+
+  - address: /xmonad/workspace/2
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super]
+      key: "2"
+
+  - address: /xmonad/workspace/3
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super]
+      key: "3"
+
+  - address: /xmonad/workspace/4
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super]
+      key: "4"
+
+  - address: /xmonad/focus/next
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super]
+      key: j
+
+  - address: /xmonad/focus/prev
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super]
+      key: k
+
+  - address: /xmonad/layout/next
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super]
+      key: space
+
+  - address: /xmonad/window/close
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super, shift]
+      key: c
+
+  # ---------------------------------------------------------------------------
+  # NEOVIM CONTROLS
+  # ---------------------------------------------------------------------------
+
+  - address: /neovim/save
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_sequence
+      keys: [Escape, ":w\n"]   # Escape to normal mode, then :w<Enter>
+
+  - address: /neovim/quit
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_sequence
+      keys: [Escape, ":q\n"]
+
+  - address: /neovim/save_quit
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_sequence
+      keys: [Escape, ":wq\n"]
+
+  - address: /neovim/undo
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: []
+      key: u
+
+  - address: /neovim/redo
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: r
+
+  - address: /neovim/mode/normal
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: Escape
+
+  - address: /neovim/mode/insert
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: i
+
+  - address: /neovim/telescope
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: p                   # assumes <C-p> mapped to Telescope find_files
+
+  # ---------------------------------------------------------------------------
+  # GIMP CONTROLS
+  # ---------------------------------------------------------------------------
+
+  - address: /gimp/zoom/in
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: plus
+
+  - address: /gimp/zoom/out
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: minus
+
+  - address: /gimp/zoom/fit
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [shift]
+      key: e
+
+  - address: /gimp/tool/brush
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: p
+
+  - address: /gimp/tool/eraser
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: e
+
+  - address: /gimp/tool/select_rect
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: r
+
+  - address: /gimp/tool/move
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: m
+
+  - address: /gimp/undo
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: z
+
+  - address: /gimp/redo
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: y
+
+  - address: /gimp/flatten
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl, shift]
+      key: e
+
+  # Brush size via fader (0.0–1.0 mapped to scroll on canvas)
+  - address: /gimp/brush/size
+    action:
+      type: mouse_scroll
+      axis: vertical
+      scale: 20
+
+  # ---------------------------------------------------------------------------
+  # DARKTABLE CONTROLS
+  # ---------------------------------------------------------------------------
+
+  - address: /darktable/rating/1
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: "1"
+
+  - address: /darktable/rating/2
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: "2"
+
+  - address: /darktable/rating/3
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: "3"
+
+  - address: /darktable/rating/reject
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: r
+
+  - address: /darktable/view/lighttable
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: l
+
+  - address: /darktable/view/darkroom
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: d
+
+  - address: /darktable/image/next
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: Right
+
+  - address: /darktable/image/prev
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: Left
+
+  - address: /darktable/export
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: e
+
+  # Exposure compensation fader → scroll in darkroom
+  - address: /darktable/exposure
+    action:
+      type: mouse_scroll
+      axis: vertical
+      scale: 5
+
+  # ---------------------------------------------------------------------------
+  # OBSIDIAN CONTROLS
+  # ---------------------------------------------------------------------------
+
+  - address: /obsidian/new_note
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: n
+
+  - address: /obsidian/search
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: f
+
+  - address: /obsidian/quick_open
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: o
+
+  - address: /obsidian/command_palette
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl, shift]
+      key: p
+
+  - address: /obsidian/toggle_preview
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: e
+
+  # ---------------------------------------------------------------------------
+  # GENERIC SYSTEM / BROWSER
+  # ---------------------------------------------------------------------------
+
+  - address: /system/copy
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: c
+
+  - address: /system/paste
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: v
+
+  - address: /system/cut
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: x
+
+  - address: /system/undo
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: z
+
+  - address: /system/screenshot
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: Print
+
+  - address: /system/lock
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [super]
+      key: l
+
+  - address: /browser/tab/new
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: t
+
+  - address: /browser/tab/close
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: w
+
+  - address: /browser/tab/next
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl]
+      key: Tab
+
+  - address: /browser/tab/prev
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key_combo
+      modifiers: [ctrl, shift]
+      key: Tab
+
+  - address: /browser/reload
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: key
+      key: F5
+
+  # ---------------------------------------------------------------------------
+  # MULTI-ACTION EXAMPLE
+  # Save all and switch to next XMonad workspace
+  # ---------------------------------------------------------------------------
+
+  - address: /macro/save_and_switch
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: multi
+      actions:
+        - type: key_combo
+          modifiers: [ctrl]
+          key: s
+        - type: key_combo
+          modifiers: [super]
+          key: Right
+
+  # ---------------------------------------------------------------------------
+  # MOUSE CONTROLS
+  # ---------------------------------------------------------------------------
+
+  - address: /mouse/left_click
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: mouse_button
+      button: left
+      event: click             # click | press | release
+
+  - address: /mouse/right_click
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: mouse_button
+      button: right
+      event: click
+
+  - address: /mouse/middle_click
+    on_value: { condition: gt, threshold: 0.5 }
+    action:
+      type: mouse_button
+      button: middle
+      event: click
+
+  # XY pad → relative mouse movement
+  # Send two floats: /mouse/move f:dx f:dy  (range -1.0 to 1.0)
+  - address: /mouse/move
+    action:
+      type: mouse_move
+      mode: relative           # relative | absolute
+      scale: 800               # pixel range mapped from -1.0..1.0
+
+  # Absolute position: two floats 0.0–1.0 mapped to screen resolution
+  - address: /mouse/position
+    action:
+      type: mouse_move
+      mode: absolute
+      screen_width: 7680       # total width across 4 displays
+      screen_height: 1440
